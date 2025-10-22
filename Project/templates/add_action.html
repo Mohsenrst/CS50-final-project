@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record New Action for Segment: {{ segment.name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Load IranSans font (keeping for aesthetic) */
+        @font-face {
+            font-family: 'IranSans';
+            src: url('https://cdn.fontcdn.ir/Font/Persian/IranSans/IranSans.woff') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'IranSans';
+            src: url('https://cdn.fontcdn.ir/Font/Persian/IranSans/IranSans-Bold.woff') format('woff');
+            font-weight: bold;
+            font-style: normal;
+        }
+        body {
+            font-family: 'IranSans', sans-serif;
+            background-image: url('https://plus.unsplash.com/premium_photo-1697729905164-f61ad5207758?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        .main-blur-container {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body class="font-sans p-4 md:p-8 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-lg mx-auto bg-white/50 shadow-2xl rounded-2xl p-8 main-blur-container border border-gray-200">
+
+        <a href="{{ url_for('actions_list', segment_id=segment.id) }}" class="text-blue-600 hover:text-blue-800 mb-4 inline-block font-medium">← Back to Actions History</a>
+
+        <h1 class="text-3xl font-extrabold text-blue-700 border-b pb-2 mb-6">🔨 Record New Action</h1>
+        <p class="text-lg font-medium text-gray-800 mb-4">Segment: {{ segment.name }}</p>
+
+        <form method="POST" action="{{ url_for('add_action', segment_id=segment.id) }}" class="space-y-6">
+
+            <div>
+                <label for="action_date" class="block text-sm font-medium text-gray-700">Action Execution Date (Shamsi):</label>
+                <input type="text" id="action_date" name="action_date" required placeholder="e.g., 1404/05/01"
+                       class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-lg p-3 border focus:ring-blue-500 focus:border-blue-500">
+                <p class="mt-1 text-xs text-gray-500">Enter the date in Shamsi format (YYYY/MM/DD).</p>
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700">Executed Action Description:</label>
+                <textarea id="description" name="action_description" rows="4" required placeholder="e.g., Full asphalt overlay implemented over 100 meters"
+                          class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-lg p-3 border focus:ring-blue-500 focus:border-blue-500"></textarea>
+            </div>
+
+
+            <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-bold text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150">
+                Save Action
+            </button>
+        </form>
+    </div>
+</body>
+</html>

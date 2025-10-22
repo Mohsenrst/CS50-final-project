@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Segment Actions - {{ segment.name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Load IranSans font (keeping for aesthetic) */
+        @font-face {
+            font-family: 'IranSans';
+            src: url('https://cdn.fontcdn.ir/Font/Persian/IranSans/IranSans.woff') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'IranSans';
+            src: url('https://cdn.fontcdn.ir/Font/Persian/IranSans/IranSans-Bold.woff') format('woff');
+            font-weight: bold;
+            font-style: normal;
+        }
+        body {
+            font-family: 'IranSans', sans-serif;
+            background-image: url('https://plus.unsplash.com/premium_photo-1697729905164-f61ad5207758?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        .main-blur-container {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .table-header { background-color: #f3f4f6; }
+    </style>
+</head>
+<body class="font-sans p-4 md:p-8">
+    <div class="max-w-4xl mx-auto bg-white/50 shadow-2xl rounded-2xl p-6 main-blur-container">
+
+        <a href="{{ url_for('segment_details', segment_id=segment.id) }}" class="text-blue-600 hover:text-blue-800 mb-4 inline-block font-medium">← Back to Segment Details</a>
+
+        <h1 class="text-3xl font-extrabold text-gray-900 border-b pb-2 mb-6">🔨 Actions History: {{ segment.name }}</h1>
+
+        <div class="flex justify-between items-center mb-6">
+            <p class="text-gray-700 font-medium">Latest Recommended Action (PCI): <span class="text-blue-700 font-bold">{{ segment.recommended_action | default('Pending Calculation') }}</span></p>
+
+            <a href="{{ url_for('add_action', segment_id=segment.id) }}"
+               class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-full shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-150">
+                ➕ Record New Action
+            </a>
+        </div>
+
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">List of Recorded Actions</h2>
+
+        {% if not actions %}
+            <p class="text-gray-500 bg-gray-100/70 p-4 rounded-lg border border-dashed border-gray-300">No actions have been recorded for this segment.</p>
+        {% else %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden shadow">
+                    <thead class="table-header">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-32">Action Date</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Executed Action Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white/90 divide-y divide-gray-200">
+                        {% for action in actions %}
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-700">{{ action.action_date }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">{{ action.action_description }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

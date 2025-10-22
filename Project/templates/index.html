@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pavement Condition Index Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Load IranSans font (keeping for aesthetic) */
+        @font-face {
+            font-family: 'IranSans';
+            src: url('https://cdn.fontcdn.ir/Font/Persian/IranSans/IranSans.woff') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'IranSans';
+            src: url('https://cdn.fontcdn.ir/Font/Persian/IranSans/IranSans-Bold.woff') format('woff');
+            font-weight: bold;
+            font-style: normal;
+        }
+        body {
+            font-family: 'IranSans', sans-serif;
+            background-image: url('https://plus.unsplash.com/premium_photo-1697729905164-f61ad5207758?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        .main-blur-container {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        /* PCI Status Classes */
+        .pci-good { background-color: #34d399; } /* Green */
+        .pci-fair { background-color: #fbbf24; } /* Yellow */
+        .pci-poor { background-color: #ef4444; } /* Red */
+        .pci-bar { height: 10px; border-radius: 9999px; transition: width 0.5s ease-in-out; }
+        .segment-item { display: block; }
+        .segment-item.hidden { display: none; }
+
+        /* Style for the 'All' button */
+        #filter-all { border-radius: 0.5rem; }
+    </style>
+</head>
+<body class="font-sans p-4 md:p-8">
+    <div class="max-w-4xl mx-auto bg-white/50 shadow-xl rounded-2xl p-6 main-blur-container border border-gray-200">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-4 space-y-2">
+                    {% for category, message in messages %}
+                        <div class="p-4 rounded-lg text-white font-medium
+                            {% if category == 'error' %} bg-red-500
+                            {% elif category == 'success' %} bg-green-500
+                            {% else %} bg-blue-500
+                            {% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <header class="mb-6 flex justify-between items-center border-b pb-2">
+            <h1 class="text-3xl font-extrabold text-blue-700">🛣️ Pavement Condition Index Dashboard (Tehran)</h1>
+        </header>
+
+        <div class="mb-6 p-4 bg-blue-100/80 rounded-xl shadow">
+            <h2 class="text-xl font-semibold text-blue-800">Tehran Average PCI:</h2>
+            <p class="text-4xl font-extrabold text-blue-900 mt-1">{{ avg_pci | round(1) }}</p>
+            <p class="text-sm text-blue-600">This average is calculated based on {{ segments | length }} registered road segments in the city.</p>
+        </div>
+
+
+        <div class="mb-8 p-4 bg-gray-100/70 rounded-xl shadow-inner">
+            <input type="text" id="searchInput" onkeyup="filterSegments()" placeholder="Search by segment name or kilometer..."
+                   class="w-full mb-4 p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white/70">
+
+            <div class="flex flex-wrap gap-2 justify-center">
+                <button onclick="filterSegments('all')" id="filter-all" class="filter-btn bg-blue-600 text-white p-2 rounded-full text-sm font-medium transition duration-150 hover:bg-blue-700 active-filter">
+                    All ({{ segments | length }})
+                </button>
+                <button onclick="filterSegments('good')" id="filter-good" class="filter-btn bg-green-500 text-white p-2 rounded-full text-sm font-medium transition duration-150 hover:bg-green-600">
+                    Good (PCI > 70)
+                </button>
+                <button onclick="filterSegments('fair')" id="filter-fair" class="filter-btn bg-yellow-500 text-gray-900 p-2 rounded-full text-sm font-medium transition duration-150 hover:bg-yellow-600">
+                    Fair (40 < PCI ≤ 70)
+                </button>
+                <button onclick="filterSegments('poor')" id="filter-poor" class="filter-btn bg-red-500 text-white p-2 rounded-full text-sm font-medium transition duration-150 hover:bg-red-600">
+                    Poor (PCI ≤ 40)
+                </button>
+            </div>
+        </div>
+
+        <a href="{{ url_for('add_segment') }}" class="w-full mb-6 flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-bold text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150">
+            + Add New Road Segment
+        </a>
+
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Road Segments List (لیست قطعات راه)</h2>
+
+        <div id="segmentsList" class="space-y-4">
+            {% if not segments %}
+            <div class="text-center py-12 bg-gray-100/70 rounded-xl border-dashed border-2 border-gray-300">
+                <p class="text-gray-600 text-lg">⚠️ No segments registered in Tehran.</p>
+                <a href="{{ url_for('add_segment') }}" class="mt-4 inline-block text-blue-600 hover:text-blue-800 font-medium">Add the first road segment.</a>
+            </div>
+            {% else %}
+                {% for segment in segments %}
+                {% set pci_value = segment.last_pci | default(100) %}
+
+                {% set pci_category = 'good' %}
+                {% set pci_class = 'pci-good' %}
+                {% if pci_value <= 70 and pci_value > 40 %}
+                    {% set pci_category = 'fair' %}
+                    {% set pci_class = 'pci-fair' %}
+                {% elif pci_value <= 40 %}
+                    {% set pci_category = 'poor' %}
+                    {% set pci_class = 'pci-poor' %}
+                {% endif %}
+
+                <a href="{{ url_for('segment_details', segment_id=segment.id) }}"
+                   class="segment-item block p-5 border border-gray-300 rounded-xl hover:bg-blue-50/70 transition duration-150 bg-white/80 relative"
+                   data-pci="{{ pci_value }}"
+                   data-category="{{ pci_category }}"
+                   data-search-term="{{ segment.name | lower }} {{ segment.start_km }} {{ segment.end_km }}">
+
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-xl font-semibold text-gray-800">{{ segment.name }}</h2>
+                        <span class="text-2xl font-bold text-gray-800">{{ pci_value | round(1) }}</span>
+                    </div>
+
+                    <p class="text-sm text-gray-600 mt-1 mb-3">Kilometerage: {{ segment.start_km }} to {{ segment.end_km }} km | Last Survey Date: {{ segment.last_survey_date | default('Unknown') }}</p>
+
+                    <div class="bg-gray-200 rounded-full h-3">
+                        <div class="pci-bar {{ pci_class }}" style="width: {{ pci_value }}%;"></div>
+                    </div>
+
+                    <p class="mt-2 text-sm text-gray-700">Recommended Action: <span class="font-bold text-blue-600">{{ segment.recommended_action | default('No Action (بدون اقدام)') }}</span></p>
+
+                    <form method="POST" action="{{ url_for('delete_segment', segment_id=segment.id) }}"
+                          onsubmit="return confirm('Are you sure you want to delete this road segment? This action is irreversible.');"
+                          class="absolute top-12 right-3">
+                        <button type="submit" class="text-red-500 hover:text-red-700 transition duration-150 p-2 rounded-full hover:bg-red-100/70" title="Delete Segment">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                                <path fill-rule="evenodd" d="M16.5 4.478a.75.75 0 01.442.914l-1.42 6.096a.75.75 0 01-1.393-.324l1.42-6.096a.75.75 0 01.914-.442zM6 16.5a.75.75 0 000 1.5h12a.75.75 0 000-1.5H6zM11.854 4.146a.25.25 0 01.353 0l6 6a.25.25 0 01-.177.427h-4.5a.75.75 0 000 1.5h4.5a.25.25 0 01.177.427l-6 6a.25.25 0 01-.354 0L4.146 12a.25.25 0 01.177-.427h4.5a.75.75 0 000-1.5h-4.5a.25.25 0 01-.177-.427l6-6z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    </form>
+
+                </a>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        let currentFilter = 'all';
+
+        // Main filtering function
+        function filterSegments(category = currentFilter) {
+            currentFilter = category;
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const segmentsList = document.getElementById('segmentsList').querySelectorAll('.segment-item');
+
+            // Update filter button classes
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active-filter', 'ring-4', 'ring-opacity-50', 'ring-blue-300');
+                if (btn.id === `filter-${category}`) {
+                    btn.classList.add('active-filter', 'ring-4', 'ring-opacity-50', 'ring-blue-300');
+                }
+            });
+
+            segmentsList.forEach(item => {
+                const pci = parseFloat(item.getAttribute('data-pci'));
+                const itemCategory = item.getAttribute('data-category');
+                const itemSearchTerm = item.getAttribute('data-search-term');
+
+                let matchesCategory = false;
+                let matchesSearch = false;
+
+                // 1. Filter by PCI category
+                if (category === 'all') {
+                    matchesCategory = true;
+                } else if (category === itemCategory) {
+                    matchesCategory = true;
+                }
+
+                // 2. Filter by text search
+                if (itemSearchTerm.includes(searchTerm)) {
+                    matchesSearch = true;
+                }
+
+                // Show/hide item
+                if (matchesCategory && matchesSearch) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        }
+
+        // Call filter on page load to activate default filter
+        document.addEventListener('DOMContentLoaded', () => {
+             // Highlight the "All" button at start
+            document.getElementById('filter-all').classList.add('active-filter', 'ring-4', 'ring-blue-300', 'ring-opacity-50');
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record Distress for Segment: {{ segment.name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Load IranSans font (keeping for aesthetic) */
+        @font-face {
+            font-family: 'IranSans';
+            src: url('https://cdn.fontcdn.ir/Font/Persian/IranSans/IranSans.woff') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'IranSans';
+            src: url('https://cdn.fontcdn.ir/Font/Persian/IranSans/IranSans-Bold.woff') format('woff');
+            font-weight: bold;
+            font-style: normal;
+        }
+        body {
+            font-family: 'IranSans', sans-serif;
+            background-image: url('https://plus.unsplash.com/premium_photo-1697729905164-f61ad5207758?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        .main-blur-container {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body class="font-sans p-4 md:p-8 flex items-center justify-center min-h-screen">
+    <div class="max-w-md mx-auto bg-white/50 shadow-2xl rounded-2xl p-6 main-blur-container">
+        <a href="{{ url_for('segment_details', segment_id=segment_id) }}" class="text-blue-600 hover:text-blue-800 mb-4 inline-block font-medium">← Back to Segment Details</a>
+
+        <h1 class="text-2xl font-extrabold text-blue-700 border-b pb-2 mb-6">📝 Record New Distress</h1>
+        <p class="text-lg font-medium text-gray-800 mb-4">Segment: {{ segment.name }}</p>
+
+        <form method="POST" action="{{ url_for('add_distress', segment_id=segment_id) }}" class="space-y-4">
+
+            <div>
+                <label for="survey_date" class="block text-sm font-medium text-gray-700">Distress Observation Date (Shamsi):</label>
+                <input type="text" id="survey_date" name="survey_date" required placeholder="e.g., 1404/04/20"
+                       class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-lg p-3 border focus:ring-blue-500 focus:border-blue-500">
+                <p class="mt-1 text-xs text-gray-500">Enter the date in Shamsi format (YYYY/MM/DD).</p>
+            </div>
+
+            <div>
+                <label for="distress_km" class="block text-sm font-medium text-gray-700">Distress Kilometerage (Km):</label>
+                <input type="number" step="0.01" id="distress_km" name="distress_km" required placeholder="e.g., 0.85"
+                       class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-lg p-3 border focus:ring-blue-500 focus:border-blue-500">
+                <p class="mt-1 text-xs text-gray-500">Enter the distress location from the start of the segment (with two decimal places).</p>
+            </div>
+
+            <div>
+                <label for="distress_type" class="block text-sm font-medium text-gray-700">Distress Type:</label>
+                <select id="distress_type" name="distress_type" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-lg border">
+                    {% for key, value in distress_options.items() %}
+                    <option value="{{ key }}">{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="severity" class="block text-sm font-medium text-gray-700">Severity:</label>
+                <select id="severity" name="severity" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-lg border">
+                    {% for key, value in severity_options.items() %}
+                    <option value="{{ key }}">{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex space-x-4 space-x-reverse">
+                <div class="flex-1">
+                    <label for="quantity" class="block text-sm font-medium text-gray-700">Distress Quantity (Value):</label>
+                    <input type="number" step="0.1" id="quantity" name="quantity" required placeholder="e.g., 50.5" class="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-lg p-3 border focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div class="w-24">
+                    <label for="unit" class="block text-sm font-medium text-gray-700">Unit:</label>
+                    <select id="unit" name="unit" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-lg border">
+                        {% for option in unit_options %}
+                            {% set display_text = option %}
+                            {% if option == 'm' %}
+                                {% set display_text = 'm (Length)' %}
+                            {% elif option == 'count' %}
+                                {% set display_text = 'count (Number)' %}
+                            {% elif option == 'm2' %}
+                                {% set display_text = 'm² (Area)' %}
+                            {% elif option == 'mm' %}
+                                {% set display_text = 'mm (Depth/Width)' %}
+                            {% endif %}
+                            <option value="{{ option }}">{{ display_text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-bold text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-150">
+                Record Distress
+            </button>
+        </form>
+    </div>
+</body>
+</html>
